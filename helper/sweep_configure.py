@@ -10,14 +10,12 @@ import copy
 
 def instr_status_coords(config_device):
     _instr_status_coords = {}
-
     for instance in config_device:
         inst_name = instance.name
         _keys = list(instance.status.keys())
-        _vals = [[v] for v in instance.status.values()]
+        _vals = list(instance.status.values())      # ← 不再包成 [v]
         dim_names = [f"{inst_name}_{k}" for k in _keys]
         _instr_status_coords.update(zip(dim_names, _vals))
-
     return _instr_status_coords
 
 def static_coords(_instr_status_coords, _sweep_axis_list):
@@ -71,37 +69,49 @@ def sweep_axis_list(config_sweep):
         _sweep_axis_list.append(_sweep_axis)
     return _sweep_axis_list
 
+
 def create_dummy(_trace, _sweep_axis_list):
-    _trace_dims = {dim: _trace.coords[dim].values
-                   for dim in _trace.dims}
+    """
+    Build an all-NaN template Dataset spanning the full sweep grid, from the
+    first trace. Multi-variable aware: each data variable keeps its own dims.
 
-    _trace_coords = {name: coord.values
-                     for name, coord in _trace.coords.items()}
-
-    _trace_dims_full = copy.deepcopy(_trace_dims)
-    sweep_dims_full = {}
+    Dim classification (by name):
+    - swept dim (listed in _sweep_axis_list) -> use the full sweep grid
+    - any other dim (instrument's own axis, e.g. freq; or a self-shared dim)
+      -> use the coords from this first trace, unchanged
+    """
+    # full coordinate grid for every swept dim
+    sweep_full = {}
     for _sweep_axis in _sweep_axis_list:
         for dim_name, vals in zip(_sweep_axis['dim_name'], _sweep_axis['vals']):
-            sweep_dims_full[dim_name] = np.unique(vals)
+            sweep_full[dim_name] = np.unique(vals)
+    sweep_names = set(sweep_full.keys())
 
-    _trace_dims_full.update(sweep_dims_full)
-    _shape = tuple(len(v) for v in _trace_dims_full.values())
+    data_vars = {}
+    coords = {}
 
-    ds_dummy = xr.Dataset(
-        {_trace.name:
-            (
-                tuple(_trace_dims_full.keys()),
-                np.full(_shape,
-                        np.nan,
-                        dtype=complex,)
-            )},
-        coords=_trace_dims_full
-    )
+    for var_name, da_var in _trace.data_vars.items():
+        dims_full = {}
+        for d in da_var.dims:
+            if d in sweep_names:
+                dims_full[d] = sweep_full[d]  # swept dim -> full grid
+            else:
+                dims_full[d] = da_var.coords[d].values  # own/shared dim -> as measured
+            coords[d] = dims_full[d]
 
-    for aux_key in (_trace_coords.keys() - _trace_dims.keys()):
-        ds_dummy[aux_key] = (_trace.coords[aux_key].dims, _trace.coords[aux_key].values)
-        ds_dummy = ds_dummy.set_coords(aux_key)
+        shape = tuple(len(v) for v in dims_full.values())
+        data_vars[var_name] = (
+            tuple(dims_full.keys()),
+            np.full(shape, np.nan, dtype=complex),
+        )
+
+    ds_dummy = xr.Dataset(data_vars, coords=coords)
+
+    # carry over scalar / non-dimension coords (e.g. reps, static instrument params)
+    for aux_key in (set(_trace.coords) - set(_trace.dims)):
+        ds_dummy = ds_dummy.assign_coords({aux_key: _trace.coords[aux_key].values})
 
     return ds_dummy
+
 
 

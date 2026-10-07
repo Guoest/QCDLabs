@@ -187,8 +187,8 @@ class N9928A(instr):
 
         res_data = xr.DataArray(s_data,
                                 coords = [frequencies],
-                                dims = ["frequency_hz"],
-                                name = "S21")
+                                dims = [self.name + "_frequency_hz"],
+                                name = self.name + "_S21")
 
         return res_data
 

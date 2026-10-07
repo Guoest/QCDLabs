@@ -8,8 +8,8 @@ sys.path.insert(0, '../instrument/')
 from class_instr import instr
 
 class FSV40(instr):
-    def __init__(self, ip_address, port=5025, buffer_size=65536, time_out=3600, line_ending="\n"):
-        super().__init__("FSV40", ip_address, port=port, buffer_size=buffer_size, time_out=time_out, line_ending=line_ending)
+    def __init__(self, name='FSV40', ip_address='10.0.100.226', port=5025, buffer_size=65536, time_out=3600, line_ending="\n"):
+        super().__init__(name=name, ip_address=ip_address, port=port, buffer_size=buffer_size, time_out=time_out, line_ending=line_ending)
 
         self._start_frequency = None
         self._stop_frequency = None
@@ -167,7 +167,7 @@ class FSV40(instr):
 
         res_data = xr.DataArray(amplitudes,
                                 coords=[frequencies],
-                                dims=["frequency_hz"],
-                                name="spectrum")
+                                dims=[self.name + "_frequency_hz"],
+                                name=self.name + "_spectrum").to_dataset()
 
         return res_data

@@ -34,9 +34,7 @@ class ZNB40(instr):
     @property
     def status(self):
         params_dic = {}
-        # params_dic['name'] = self.name
-        # params_dic['start_frequency'] = self._start_frequency
-        # params_dic['stop_frequency'] = self._stop_frequency
+
         params_dic['if_frequency_hz'] = self._if_frequency
         params_dic['power_dbm'] = self._power
         params_dic['points'] = self._points
@@ -213,7 +211,7 @@ class ZNB40(instr):
 
         res_data = xr.DataArray(s_data,
                                 coords=[frequencies],
-                                dims=["frequency_hz"],
-                                name="S21")
+                                dims=[self.name + "_frequency_hz"],
+                                name=self.name + "_S21").to_dataset()
 
         return res_data

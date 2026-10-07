@@ -9,7 +9,7 @@ import xarray as xr
 
 import os
 import sys
-sys.path.insert(0, '../pattern/')
+sys.path.insert(0, '../helper/')
 from xilinx_qick.class_drx_v2 import drx
 from xilinx_qick.class_rox import rox
 
